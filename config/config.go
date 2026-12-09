@@ -20,6 +20,7 @@ package config
 import (
 	"log"
 	"os"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -34,10 +35,14 @@ type Config struct {
 	Admin           AdminConfig    `yaml:"admin"`
 }
 
+// RedisConfig Redis 连接配置（Session 存储）
+// Mode 为 cluster 时使用 Redis Cluster 集群客户端（仅支持 db 0）
 type RedisConfig struct {
-	Addr     string `yaml:"addr"`
-	Password string `yaml:"password"`
-	DB       int    `yaml:"db"`
+	Mode     string   `yaml:"mode"`     // single（默认，单机/主从）| cluster（集群）
+	Addr     string   `yaml:"addr"`     // single 模式地址
+	Addrs    []string `yaml:"addrs"`    // cluster 模式节点地址列表（填全部或任一存活节点）
+	Password string   `yaml:"password"`
+	DB       int      `yaml:"db"` // 仅 single 模式生效，cluster 模式固定 db 0
 }
 
 type SessionConfig struct {
@@ -140,8 +145,19 @@ func applySoftDefaults() {
 	if AppConfig.ServerPort == "" {
 		AppConfig.ServerPort = "8080"
 	}
-	if AppConfig.Redis.Addr == "" {
-		AppConfig.Redis.Addr = "127.0.0.1:6379"
+	redisCfg := &AppConfig.Redis
+	redisCfg.Mode = strings.ToLower(strings.TrimSpace(redisCfg.Mode))
+	if redisCfg.Mode == "" {
+		redisCfg.Mode = "single"
+	}
+	if redisCfg.Mode == "cluster" {
+		if len(redisCfg.Addrs) == 0 && redisCfg.Addr != "" {
+			redisCfg.Addrs = []string{redisCfg.Addr}
+		}
+	} else {
+		if redisCfg.Addr == "" {
+			redisCfg.Addr = "127.0.0.1:6379"
+		}
 	}
 	if AppConfig.Session.CookieName == "" {
 		AppConfig.Session.CookieName = "mcp_session"

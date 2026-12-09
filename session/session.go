@@ -38,7 +38,7 @@ const keyPrefix = "mcp:sess:"
 
 var (
 	ErrNotFound = errors.New("session not found")
-	client      *redis.Client
+	client      redis.UniversalClient
 )
 
 type Data struct {
@@ -50,17 +50,32 @@ type Data struct {
 
 func Init() {
 	cfg := config.AppConfig.Redis
-	client = redis.NewClient(&redis.Options{
-		Addr:     cfg.Addr,
-		Password: cfg.Password,
-		DB:       cfg.DB,
-	})
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err := client.Ping(ctx).Err(); err != nil {
-		log.Fatalf("session: failed to connect redis %s: %v", cfg.Addr, err)
+	switch cfg.Mode {
+	case "cluster":
+		client = redis.NewClusterClient(&redis.ClusterOptions{
+			Addrs:    cfg.Addrs,
+			Password: cfg.Password,
+		})
+		desc := strings.Join(cfg.Addrs, ",")
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := client.Ping(ctx).Err(); err != nil {
+			log.Fatalf("session: failed to connect redis cluster %s: %v", desc, err)
+		}
+		log.Printf("session: redis cluster connected (%s)", desc)
+	default:
+		client = redis.NewClient(&redis.Options{
+			Addr:     cfg.Addr,
+			Password: cfg.Password,
+			DB:       cfg.DB,
+		})
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := client.Ping(ctx).Err(); err != nil {
+			log.Fatalf("session: failed to connect redis %s: %v", cfg.Addr, err)
+		}
+		log.Printf("session: redis connected (%s)", cfg.Addr)
 	}
-	log.Printf("session: redis connected (%s)", cfg.Addr)
 }
 
 func Ping() error {

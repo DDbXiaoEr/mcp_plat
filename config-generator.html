@@ -234,8 +234,18 @@ textarea.view{width:100%;min-height:520px;padding:14px;border:1px solid var(--bo
           <div class="field fs"><label data-i18n="server_port_lbl">HTTP 监听端口 server_port</label><input type="text" id="server_port" value="8080"></div>
         </div>
         <div class="frow">
-          <div class="field fs"><label data-i18n="redis_addr_lbl">Redis 地址 addr</label><input type="text" id="redis_addr" value="redis:6379"></div>
-          <div class="field"><label data-i18n="redis_db_lbl">Redis DB</label><input type="number" id="redis_db" value="0" min="0"></div>
+          <div class="field"><label data-i18n="redis_mode_lbl">Redis 模式 mode</label>
+            <select id="redis_mode">
+              <option value="single" selected>single（单机/主从）</option>
+              <option value="cluster">cluster（集群）</option>
+            </select>
+          </div>
+          <div class="field fs"><label data-i18n="redis_addr_lbl">Redis 地址 addr（single 模式）</label><input type="text" id="redis_addr" value="redis:6379"></div>
+          <div class="field"><label data-i18n="redis_db_lbl">Redis DB（仅 single 生效）</label><input type="number" id="redis_db" value="0" min="0"></div>
+        </div>
+        <div class="frow hide" id="redis_addrs_row">
+          <div class="field fs"><label data-i18n="redis_addrs_lbl">Redis 集群节点 addrs（每行一个，填全部或任一存活节点）</label><textarea id="redis_addrs" rows="2">redis-0:6379
+redis-1:6379</textarea></div>
         </div>
         <div class="frow">
           <div class="field fs"><label data-i18n="redis_pass_lbl">Redis 密码</label><input type="password" id="redis_password" value=""></div>
@@ -427,7 +437,7 @@ textarea.view{width:100%;min-height:520px;padding:14px;border:1px solid var(--bo
       ck_cluster:'集群名 cluster（replicated 必填）', ck_ttl:'TTL 保留天数', audit_ret:'关系库保留天数（0=不清理）',
       ak_lbl:'access_key_secret（≥32 字符，三服务须一致）',
       random:'随机',
-      redis_addr_lbl:'Redis 地址 addr', redis_db_lbl:'Redis DB', redis_pass_lbl:'Redis 密码',
+      redis_mode_lbl:'Redis 模式 mode', redis_addr_lbl:'Redis 地址 addr（single 模式）', redis_addrs_lbl:'Redis 集群节点 addrs（每行一个，填全部或任一存活节点）', redis_db_lbl:'Redis DB（仅 single 生效）', redis_pass_lbl:'Redis 密码',
       sess_cookie_lbl:'Session Cookie 名', sess_maxage_lbl:'Session 有效期（秒）',
       sess_samesite_lbl:'SameSite', sess_secure_txt:'Cookie Secure（HTTPS）',
       adm_user:'管理员账号', adm_pass:'管理员密码', adm_enabled_txt:'启用管理员（控制节点；取消勾选后作为服务节点）', server_port_lbl:'HTTP 监听端口 server_port',
@@ -453,6 +463,7 @@ textarea.view{width:100%;min-height:520px;padding:14px;border:1px solid var(--bo
       ext_enable:'启用', ext_del:'删除', ext_name_lbl:'Service 名（= 配置中的 host）', ext_ips_lbl:'外部固定 IP（多 IP 用逗号/换行分隔）',
       w_err_ak:'✘ access_key_secret 不足 32 字符，主程序 / 认证服务 / 审计服务将拒绝启动。',
       w_err_redis:'✘ Redis 地址为空，主程序将拒绝连接会话存储。',
+      w_err_redis_cluster:'✘ Redis 集群模式但节点地址（addrs）为空，请至少填写一个集群节点。',
       w_err_admin:'✘ 管理员账号或密码为空，主程序将拒绝启动。',
       w_err_etcd:'✘ etcd 副本数应保持 1：当前生成的是单节点 etcd（ETCD_INITIAL_CLUSTER 固定单成员），多副本将无法组成集群。',
       w_ph_head:'—— 以下仍为示例/占位值，请在左侧对应输入框修改（口令可用旁边的“随机”） ——',
@@ -495,7 +506,7 @@ textarea.view{width:100%;min-height:520px;padding:14px;border:1px solid var(--bo
       ck_cluster:'Cluster name (required for replicated)', ck_ttl:'TTL retention (days)', audit_ret:'Retention (days, 0 = keep all)',
       ak_lbl:'access_key_secret (≥32 chars, must match across services)',
       random:'Random',
-      redis_addr_lbl:'Redis address (addr)', redis_db_lbl:'Redis DB', redis_pass_lbl:'Redis password',
+      redis_mode_lbl:'Redis mode', redis_addr_lbl:'Redis address (addr, single mode)', redis_addrs_lbl:'Redis cluster nodes (addrs, one per line; all or any live node)', redis_db_lbl:'Redis DB (single mode only)', redis_pass_lbl:'Redis password',
       sess_cookie_lbl:'Session cookie name', sess_maxage_lbl:'Session TTL (seconds)',
       sess_samesite_lbl:'SameSite', sess_secure_txt:'Cookie Secure (HTTPS)',
       adm_user:'Admin username', adm_pass:'Admin password', adm_enabled_txt:'Enable admin (control node; uncheck to run as service node)', server_port_lbl:'HTTP listen port (server_port)',
@@ -521,6 +532,7 @@ textarea.view{width:100%;min-height:520px;padding:14px;border:1px solid var(--bo
       ext_enable:'Enabled', ext_del:'Remove', ext_name_lbl:'Service name (= host in configs)', ext_ips_lbl:'External fixed IPs (comma/newline separated)',
       w_err_ak:'✘ access_key_secret is shorter than 32 chars — the main server, auth server and audit server will refuse to start.',
       w_err_redis:'✘ Redis address is empty — the main server cannot connect to the session store.',
+      w_err_redis_cluster:'✘ Redis cluster mode selected but node addresses (addrs) are empty — add at least one cluster node.',
       w_err_admin:'✘ Admin username or password is empty — the main server will refuse to start.',
       w_err_etcd:'✘ etcd replicas should stay 1: the generated etcd is single-node (ETCD_INITIAL_CLUSTER has a fixed single member), so multiple replicas cannot form a cluster.',
       w_ph_head:'—— The following still use example/placeholder values; edit the matching field on the left (use “Random” for secrets) ——',
@@ -761,10 +773,18 @@ textarea.view{width:100%;min-height:520px;padding:14px;border:1px solid var(--bo
   }
   function redisBlock(){
     var L=[];
+    var isCluster=val('redis_mode')==='cluster';
     L.push('redis:');
-    L.push('  addr: '+yamlScalar(val('redis_addr')||'127.0.0.1:6379'));
+    L.push('  mode: '+yamlScalar(isCluster?'cluster':'single'));
+    if(isCluster){
+      L.push('  addrs:');
+      textLines('redis_addrs').forEach(function(a){ L.push('    - '+yamlScalar(a)); });
+      if(!textLines('redis_addrs').length) L.push('    - 127.0.0.1:6379');
+    }else{
+      L.push('  addr: '+yamlScalar(val('redis_addr')||'127.0.0.1:6379'));
+      L.push('  db: '+yamlScalar(val('redis_db')||'0'));
+    }
     L.push('  password: '+yamlScalar(val('redis_password')));
-    L.push('  db: '+yamlScalar(val('redis_db')||'0'));
     L.push('session:');
     L.push('  cookie_name: '+yamlScalar(val('session_cookie')||'mcp_session'));
     L.push('  max_age: '+yamlScalar(val('session_max_age')||'86400'));
@@ -1479,7 +1499,9 @@ textarea.view{width:100%;min-height:520px;padding:14px;border:1px solid var(--bo
     var msgs=[];
     var ak=val('access_key_secret');
     if(ak.length<32) msgs.push(t('w_err_ak'));
-    if(!val('redis_addr')) msgs.push(t('w_err_redis'));
+    if(val('redis_mode')==='cluster'){
+      if(!textLines('redis_addrs').length) msgs.push(t('w_err_redis_cluster'));
+    }else if(!val('redis_addr')) msgs.push(t('w_err_redis'));
     if(chk('admin_enabled') && (!val('admin_username')||!val('admin_password'))) msgs.push(t('w_err_admin'));
     if(platform()==='k8s' && chk('k8s_svc_etcd') && (parseInt(val('rep_etcd'),10)||0)!==1) msgs.push(t('w_err_etcd'));
     var ph=listPlaceholders();
@@ -1520,6 +1542,8 @@ textarea.view{width:100%;min-height:520px;padding:14px;border:1px solid var(--bo
     $('audit_rel_box').classList.toggle('hide', at==='clickhouse');
     var rep=$('ck_engine').value==='replicated_merge_tree';
     $('ck_cluster_box').classList.toggle('hide', !rep);
+    var redisCluster=val('redis_mode')==='cluster';
+    $('redis_addrs_row').classList.toggle('hide', !redisCluster);
     var ngBox=$('ng_web_box');
     if(ngBox) ngBox.classList.toggle('hide', platform()!=='k8s');
     var up=$('ng_upstream');

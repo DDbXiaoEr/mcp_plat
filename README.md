@@ -125,9 +125,13 @@ audit_log_db:
   #   ttl_days: 90                  # 数据保留天数
 
 redis:
-  addr: 127.0.0.1:6379
+  mode: single               # single（默认，单机/主从）/ cluster（Redis Cluster 集群）
+  addr: 127.0.0.1:6379       # single 模式地址
+  # addrs:                   # cluster 模式节点地址列表（填全部或任一存活节点）
+  #   - 127.0.0.1:6379
+  #   - 127.0.0.1:6380
   password: ""
-  db: 0
+  db: 0                      # 仅 single 模式生效；cluster 模式仅支持 db 0
 
 session:
   cookie_name: mcp_session

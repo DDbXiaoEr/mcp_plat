@@ -123,9 +123,13 @@ audit_log_db:
   #   ttl_days: 90                  # data retention in days
 
 redis:
-  addr: 127.0.0.1:6379
+  mode: single                # single (default, standalone/master-replica) / cluster (Redis Cluster)
+  addr: 127.0.0.1:6379        # address for single mode
+  # addrs:                    # node addresses for cluster mode (all or any live node)
+  #   - 127.0.0.1:6379
+  #   - 127.0.0.1:6380
   password: ""
-  db: 0
+  db: 0                       # single mode only; cluster supports db 0 only
 
 session:
   cookie_name: mcp_session

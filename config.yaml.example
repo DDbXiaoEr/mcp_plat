@@ -48,10 +48,16 @@ audit_log_db:
     ttl_days: 90                     # 数据保留天数（ClickHouse 原生 TTL，自动清理）
 
 # Redis（用户 Cookie Session 存储）
+# mode 可选：single（默认，单机/主从）/ cluster（Redis Cluster 集群）
 redis:
-  addr: 127.0.0.1:6379
+  mode: single
+  addr: 127.0.0.1:6379       # single 模式地址
+  # addrs:                   # cluster 模式节点地址列表（填全部或任一存活节点）
+  #   - 127.0.0.1:6379
+  #   - 127.0.0.1:6380
+  #   - 127.0.0.1:6381
   password: ""
-  db: 0
+  db: 0                      # 仅 single 模式生效；cluster 模式仅支持 db 0
 
 # Cookie Session（HttpOnly，登录后由服务端下发）
 session:
