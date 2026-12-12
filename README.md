@@ -164,19 +164,29 @@ make dev
 
 | 命令 | 说明 |
 |------|------|
-| `make build-server` | 纯后端二进制（本地 debug） |
+| `make debugbuild` | 本地调试构建全家桶：gin=debug + gorm 打印全部 SQL（server + accesskey + audit） |
+| `make debugbuild-server` | 纯后端二进制（本地 debug：gin=debug + gorm SQL 日志） |
+| `make debugbuild-embed` | 内嵌前端的 debug 单二进制 |
+| `make debugbuild-accesskey` | AccessKey gRPC 鉴权服务（debug） |
+| `make debugbuild-audit` | 审计日志 gRPC 服务（debug） |
+| `make releasebuild` | 本地发布构建全家桶：-s -w 去符号，gin=release + gorm 静默（server + embed + accesskey + audit） |
+| `make releasebuild-server` | 纯后端二进制（本地 release：gin=release + gorm 静默） |
+| `make releasebuild-embed` | 内嵌前端的 release 单二进制 |
+| `make releasebuild-accesskey` | AccessKey gRPC 鉴权服务（release） |
+| `make releasebuild-audit` | 审计日志 gRPC 服务（release） |
+| `make releasebuild-linux-amd64` | 交叉编译 linux amd64（server / embed / gRPC 服务） |
+| `make releasebuild-linux-arm64` | 交叉编译 linux arm64（server / embed / gRPC 服务） |
 | `make build-web` | 仅构建前端（`web/dist/`） |
-| `make build-embed` | 构建前端 + 内嵌单二进制 |
-| `make build-local` | 本地全量：server + accesskey-auth-server + audit-log-server |
-| `make build-local-release` | 本地发布版：embed + accesskey-auth-server + audit-log-server |
-| `make build-linux-amd64-release` | 交叉编译 linux amd64（server / embed / gRPC 服务） |
-| `make build-linux-arm64-release` | 交叉编译 linux arm64（server / embed / gRPC 服务） |
-| `make build-accesskey-auth-server` | 构建 AccessKey gRPC 鉴权服务 |
-| `make build-audit-log-server` | 构建审计日志 gRPC 服务 |
 | `make build-apisix-plugin` | 构建 APISIX Go 插件运行器（linux/$(ARCH)） |
 | `make build-tools` | 构建工具集（datagen / accesskey-test / auditgen 等） |
 | `make build-auditgen` | 构建审计数据生成器（`build/bin/tools/auditgen`） |
 | `make auditgen` | 运行审计数据生成器（`DAYS=30 PER_DAY=200`） |
+
+> 兼容说明：旧目标名 `build-server` / `build-embed` / `build-local` / `build-local-release` / `build-*-release` 等仍保留为别名，
+> 分别映射到对应的 `debugbuild*` / `releasebuild*` 目标。
+>
+> 构建模式说明：debug 构建注入 `buildmode.Mode=debug`（gin 调试模式 + gorm 打印全部 SQL）；release 构建注入 `buildmode.Mode=release`
+> （gin release 模式 + gorm 静默）。gin v1.12 起不支持直接 ldflags 注入 gin.mode，运行模式由 `main()` 经 `buildmode.GinMode()` 显式设置。
 
 构建时自动注入 Git 版本信息：
 

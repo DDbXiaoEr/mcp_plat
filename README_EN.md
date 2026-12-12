@@ -162,19 +162,29 @@ The frontend dev server automatically proxies `/api` requests to the backend on 
 
 | Command | Description |
 |------|------|
-| `make build-server` | Backend-only binary (local debug) |
+| `make debugbuild` | Local debug build bundle: gin=debug + full gorm SQL logging (server + accesskey + audit) |
+| `make debugbuild-server` | Backend-only binary (local debug: gin=debug + gorm SQL logs) |
+| `make debugbuild-embed` | Embedded-frontend debug single binary |
+| `make debugbuild-accesskey` | AccessKey gRPC auth service (debug) |
+| `make debugbuild-audit` | Audit log gRPC service (debug) |
+| `make releasebuild` | Local release build bundle: `-s -w` stripped, gin=release + silent gorm (server + embed + accesskey + audit) |
+| `make releasebuild-server` | Backend-only binary (local release: gin=release + silent gorm) |
+| `make releasebuild-embed` | Embedded-frontend release single binary |
+| `make releasebuild-accesskey` | AccessKey gRPC auth service (release) |
+| `make releasebuild-audit` | Audit log gRPC service (release) |
+| `make releasebuild-linux-amd64` | Cross-compile linux amd64 (server / embed / gRPC services) |
+| `make releasebuild-linux-arm64` | Cross-compile linux arm64 (server / embed / gRPC services) |
 | `make build-web` | Build the frontend only (`web/dist/`) |
-| `make build-embed` | Build frontend + embedded single binary |
-| `make build-local` | Local full build: server + accesskey-auth-server + audit-log-server |
-| `make build-local-release` | Local release build: embed + accesskey-auth-server + audit-log-server |
-| `make build-linux-amd64-release` | Cross-compile linux amd64 (server / embed / gRPC services) |
-| `make build-linux-arm64-release` | Cross-compile linux arm64 (server / embed / gRPC services) |
-| `make build-accesskey-auth-server` | Build the AccessKey gRPC auth service |
-| `make build-audit-log-server` | Build the audit log gRPC service |
 | `make build-apisix-plugin` | Build the APISIX Go plugin runner (linux/$(ARCH)) |
 | `make build-tools` | Build the tool set (datagen / accesskey-test / auditgen, etc.) |
 | `make build-auditgen` | Build the audit data generator (`build/bin/tools/auditgen`) |
 | `make auditgen` | Run the audit data generator (`DAYS=30 PER_DAY=200`) |
+
+> Compatibility: legacy target names `build-server` / `build-embed` / `build-local` / `build-local-release` / `build-*-release` remain as aliases
+> mapping to the corresponding `debugbuild*` / `releasebuild*` targets.
+>
+> Build modes: debug builds inject `buildmode.Mode=debug` (gin debug mode + full gorm SQL logging); release builds inject `buildmode.Mode=release`
+> (gin release mode + silent gorm). Since gin v1.12 there is no injectable `gin.mode` variable, so the mode is applied in `main()` via `buildmode.GinMode()`.
 
 Git version info is injected automatically at build time:
 

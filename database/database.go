@@ -22,6 +22,7 @@ import (
 	"log"
 
 	"mcp_plat-console/auditstore"
+	"mcp_plat-console/buildmode"
 	"mcp_plat-console/config"
 	"mcp_plat-console/model"
 
@@ -79,7 +80,7 @@ func openDB(cfg config.DatabaseConfig) *gorm.DB {
 	}
 
 	db, err := gorm.Open(dialector, &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Silent),
+		Logger: logger.Default.LogMode(buildmode.GormLogLevel()),
 	})
 	if err != nil {
 		log.Fatalf("failed to connect database: %v", err)

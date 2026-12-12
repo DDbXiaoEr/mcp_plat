@@ -38,6 +38,9 @@ mcp_plat-console/
 ├── database/
 │   └── database.go           # GORM 初始化 + AutoMigrate（AuditStore 审计存储抽象入口）
 │
+├── buildmode/
+│   └── buildmode.go          # 构建模式（Makefile ldflags 注入 debug/release，控制 gin 模式与 gorm 日志级别）
+│
 ├── auditstore/               # 审计日志存储抽象层（可配置：关系库 / ClickHouse）
 │   ├── store.go              # Store 接口 + 工厂 New()
 │   ├── gorm_store.go         # 关系库实现（Postgres/MySQL）+ 定期清理

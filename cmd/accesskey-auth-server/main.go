@@ -29,6 +29,7 @@ import (
 	"syscall"
 	"time"
 
+	"mcp_plat-console/buildmode"
 	"mcp_plat-console/model"
 	"mcp_plat-console/plugin"
 
@@ -332,7 +333,7 @@ func initDB(cfg DatabaseConfig) *gorm.DB {
 	}
 
 	db, err := gorm.Open(dialector, &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Silent),
+		Logger: logger.Default.LogMode(buildmode.GormLogLevel()),
 	})
 	if err != nil {
 		fmt.Printf("failed to connect database: %v\n", err)

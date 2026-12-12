@@ -1,4 +1,12 @@
-.PHONY: build-local build-local-release build-linux-amd64-release build-linux-arm64-release \
+.PHONY: debugbuild releasebuild \
+        releasebuild-linux-amd64 releasebuild-linux-arm64 \
+        debugbuild-server debugbuild-embed debugbuild-accesskey debugbuild-audit \
+        releasebuild-server releasebuild-embed releasebuild-accesskey releasebuild-audit \
+        releasebuild-server-linux-amd64 releasebuild-embed-linux-amd64 \
+        releasebuild-accesskey-linux-amd64 releasebuild-audit-linux-amd64 \
+        releasebuild-server-linux-arm64 releasebuild-embed-linux-arm64 \
+        releasebuild-accesskey-linux-arm64 releasebuild-audit-linux-arm64 \
+        build-local build-local-release build-linux-amd64-release build-linux-arm64-release \
         build-server build-embed \
         build-accesskey-auth-server build-accesskey-auth-server-release \
         build-audit-log-server build-audit-log-server-release \
@@ -20,8 +28,11 @@ GIT_COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 BUILD_TIME := $(shell date -u '+%Y-%m-%d_%H:%M:%S')
 
 XFLAGS := -X main.Version=$(VERSION) -X main.GitCommit=$(GIT_COMMIT) -X main.BuildTime=$(BUILD_TIME)
-DEBUG_LDFLAGS := $(XFLAGS)
-RELEASE_LDFLAGS := -s -w $(XFLAGS) -X 'github.com/gin-gonic/gin.mode=release'
+# debug 构建：gin=debug（调试横幅/路由清单）+ gorm=logger.Info（打印全部 SQL）
+DEBUG_LDFLAGS := $(XFLAGS) -X 'mcp_plat-console/buildmode.Mode=debug'
+# release 构建：-s -w 去符号；gin=release + gorm=logger.Silent（静默）
+# 注：gin v1.12 起没有可供 ldflags 注入的 gin.mode 变量，运行模式由 main() 经 buildmode.GinMode() 显式设置
+RELEASE_LDFLAGS := -s -w $(XFLAGS) -X 'mcp_plat-console/buildmode.Mode=release'
 
 BUILD_DIR := build
 BIN_DIR := $(BUILD_DIR)/bin
@@ -36,100 +47,132 @@ WEB_DIR := web
 
 # ------------------------------------------------------------------
 # build groups
+# debugbuild*   —— 本地调试构建：gin=debug + gorm 打印全部 SQL
+# releasebuild* —— 发布构建：-s -w 去符号，gin=release + gorm 静默
 # ------------------------------------------------------------------
 
-build-local: build-server build-accesskey-auth-server build-audit-log-server
+debugbuild: debugbuild-server debugbuild-accesskey debugbuild-audit
 
-build-local-release: build-embed build-accesskey-auth-server-release build-audit-log-server-release
+releasebuild: releasebuild-server releasebuild-embed releasebuild-accesskey releasebuild-audit
 
-build-linux-amd64-release: build-server-linux-amd64 build-embed-linux-amd64 \
-	build-accesskey-auth-server-linux-amd64 build-audit-log-server-linux-amd64
+releasebuild-linux-amd64: releasebuild-server-linux-amd64 releasebuild-embed-linux-amd64 \
+	releasebuild-accesskey-linux-amd64 releasebuild-audit-linux-amd64
 
-build-linux-arm64-release: build-embed-linux-arm64 build-server-linux-arm64 \
-	build-accesskey-auth-server-linux-arm64 build-audit-log-server-linux-arm64
+releasebuild-linux-arm64: releasebuild-embed-linux-arm64 releasebuild-server-linux-arm64 \
+	releasebuild-accesskey-linux-arm64 releasebuild-audit-linux-arm64
+
+# 旧命名兼容别名（内部已迁移到 debugbuild*/releasebuild*，后续可逐步移除）
+build-local: debugbuild
+build-local-release: releasebuild
+build-linux-amd64-release: releasebuild-linux-amd64
+build-linux-arm64-release: releasebuild-linux-arm64
+build-server: debugbuild-server
+build-embed: releasebuild-embed
+build-accesskey-auth-server: debugbuild-accesskey
+build-audit-log-server: debugbuild-audit
+build-accesskey-auth-server-release: releasebuild-accesskey
+build-audit-log-server-release: releasebuild-audit
+build-server-linux-amd64: releasebuild-server-linux-amd64
+build-server-linux-arm64: releasebuild-server-linux-arm64
+build-embed-linux-amd64: releasebuild-embed-linux-amd64
+build-embed-linux-arm64: releasebuild-embed-linux-arm64
+build-accesskey-auth-server-linux-amd64: releasebuild-accesskey-linux-amd64
+build-audit-log-server-linux-amd64: releasebuild-audit-linux-amd64
+build-accesskey-auth-server-linux-arm64: releasebuild-accesskey-linux-arm64
+build-audit-log-server-linux-arm64: releasebuild-audit-linux-arm64
 
 # ------------------------------------------------------------------
-# build-local: debug (gin=debug)
+# debugbuild*: 本地调试构建 (gin=debug, gorm=Info 打印 SQL)
 # ------------------------------------------------------------------
 
-build-server:
-	@echo "==> building server (local debug, gin=debug) $(VERSION)"
+debugbuild-server:
+	@echo "==> building server (local debug: gin=debug, gorm=SQL log) $(VERSION)"
 	@mkdir -p $(BIN_DIR)
 	go build -ldflags "$(DEBUG_LDFLAGS)" -o $(SERVER_OUT) .
 
-build-accesskey-auth-server: proto
-	@echo "==> building accesskey gRPC server (local debug) $(VERSION)"
+debugbuild-embed: build-web
+	@echo "==> building standalone embed web (local debug: gin=debug, gorm=SQL log) $(VERSION)"
+	@mkdir -p $(BIN_DIR)
+	go build -tags embed -ldflags "$(DEBUG_LDFLAGS)" -o $(EMBED_OUT) .
+
+debugbuild-accesskey: proto
+	@echo "==> building accesskey gRPC server (local debug: gorm=SQL log) $(VERSION)"
 	@mkdir -p $(BIN_DIR)
 	go build -ldflags "$(DEBUG_LDFLAGS)" -o $(ACCESSKEY_SERVER_OUT) ./cmd/accesskey-auth-server/
 
-build-audit-log-server: proto
-	@echo "==> building audit log gRPC server (local debug) $(VERSION)"
+debugbuild-audit: proto
+	@echo "==> building audit log gRPC server (local debug: gorm=SQL log) $(VERSION)"
 	@mkdir -p $(BIN_DIR)
 	go build -ldflags "$(DEBUG_LDFLAGS)" -o $(AUDIT_LOG_SERVER_OUT) ./cmd/audit-log-server/
 
 # ------------------------------------------------------------------
-# build-local-release: static link -s -w (gin=release)
+# releasebuild*: 发布构建 (-s -w, gin=release, gorm 静默)
 # ------------------------------------------------------------------
 
-build-embed: build-web
-	@echo "==> building standalone embed web (local release, gin=release) $(VERSION)"
+releasebuild-server:
+	@echo "==> building server (local release: gin=release, gorm silent) $(VERSION)"
+	@mkdir -p $(BIN_DIR)
+	go build -ldflags "$(RELEASE_LDFLAGS)" -o $(SERVER_OUT) .
+
+releasebuild-embed: build-web
+	@echo "==> building standalone embed web (local release: gin=release, gorm silent) $(VERSION)"
 	@mkdir -p $(BIN_DIR)
 	go build -tags embed -ldflags "$(RELEASE_LDFLAGS)" -o $(EMBED_OUT) .
 
-build-accesskey-auth-server-release: proto
+releasebuild-accesskey: proto
 	@echo "==> building accesskey gRPC server (local release) $(VERSION)"
 	@mkdir -p $(BIN_DIR)
 	go build -ldflags "$(RELEASE_LDFLAGS)" -o $(ACCESSKEY_SERVER_OUT) ./cmd/accesskey-auth-server/
 
-build-audit-log-server-release: proto
+releasebuild-audit: proto
 	@echo "==> building audit log gRPC server (local release) $(VERSION)"
 	@mkdir -p $(BIN_DIR)
 	go build -ldflags "$(RELEASE_LDFLAGS)" -o $(AUDIT_LOG_SERVER_OUT) ./cmd/audit-log-server/
 
 # ------------------------------------------------------------------
-# build-linux-amd64-release: static link -s -w (gin=release)
+# releasebuild-*-linux-amd64: 交叉编译 linux/amd64
 # ------------------------------------------------------------------
 
-build-server-linux-amd64:
-	@echo "==> building server (linux/amd64 release, gin=release) $(VERSION)"
+releasebuild-server-linux-amd64:
+	@echo "==> building server (linux/amd64 release: gin=release, gorm silent) $(VERSION)"
 	@mkdir -p $(BIN_DIR)
 	GOOS=linux GOARCH=amd64 go build -ldflags "$(RELEASE_LDFLAGS)" -o $(SERVER_OUT)-linux-amd64 .
 
-build-server-linux-arm64:
-	@echo "==> building server (linux/arm64 release, gin=release) $(VERSION)"
+releasebuild-server-linux-arm64:
+	@echo "==> building server (linux/arm64 release: gin=release, gorm silent) $(VERSION)"
 	@mkdir -p $(BIN_DIR)
 	GOOS=linux GOARCH=arm64 go build -ldflags "$(RELEASE_LDFLAGS)" -o $(SERVER_OUT)-linux-arm64 .
 
-build-embed-linux-amd64: build-web
+releasebuild-embed-linux-amd64: build-web
 	@echo "==> building standalone embed web (linux/amd64 release) $(VERSION)"
 	@mkdir -p $(BIN_DIR)
 	GOOS=linux GOARCH=amd64 go build -tags embed -ldflags "$(RELEASE_LDFLAGS)" -o $(EMBED_OUT)-linux-amd64 .
 
-build-accesskey-auth-server-linux-amd64: proto
+releasebuild-accesskey-linux-amd64: proto
 	@echo "==> building accesskey gRPC server (linux/amd64 release) $(VERSION)"
 	@mkdir -p $(BIN_DIR)
 	GOOS=linux GOARCH=amd64 go build -ldflags "$(RELEASE_LDFLAGS)" -o $(ACCESSKEY_SERVER_OUT)-linux-amd64 ./cmd/accesskey-auth-server/
 
-build-audit-log-server-linux-amd64: proto
+releasebuild-audit-linux-amd64: proto
 	@echo "==> building audit log gRPC server (linux/amd64 release) $(VERSION)"
 	@mkdir -p $(BIN_DIR)
 	GOOS=linux GOARCH=amd64 go build -ldflags "$(RELEASE_LDFLAGS)" -o $(AUDIT_LOG_SERVER_OUT)-linux-amd64 ./cmd/audit-log-server/
 
 # ------------------------------------------------------------------
-# build-linux-arm64-release: static link -s -w (gin=release)
+# releasebuild-*-linux-arm64: 交叉编译 linux/arm64
 # ------------------------------------------------------------------
 
-build-embed-linux-arm64: build-web
+releasebuild-embed-linux-arm64: build-web
 	@echo "==> building standalone embed web (linux/arm64 release) $(VERSION)"
 	@mkdir -p $(BIN_DIR)
 	GOOS=linux GOARCH=arm64 go build -tags embed -ldflags "$(RELEASE_LDFLAGS)" -o $(EMBED_OUT)-linux-arm64 .
 
-build-accesskey-auth-server-linux-arm64: proto
+releasebuild-accesskey-linux-arm64: proto
 	@echo "==> building accesskey gRPC server (linux/arm64 release) $(VERSION)"
 	@mkdir -p $(BIN_DIR)
 	GOOS=linux GOARCH=arm64 go build -ldflags "$(RELEASE_LDFLAGS)" -o $(ACCESSKEY_SERVER_OUT)-linux-arm64 ./cmd/accesskey-auth-server/
 
-build-audit-log-server-linux-arm64: proto
+releasebuild-audit-linux-arm64: proto
 	@echo "==> building audit log gRPC server (linux/arm64 release) $(VERSION)"
 	@mkdir -p $(BIN_DIR)
 	GOOS=linux GOARCH=arm64 go build -ldflags "$(RELEASE_LDFLAGS)" -o $(AUDIT_LOG_SERVER_OUT)-linux-arm64 ./cmd/audit-log-server/

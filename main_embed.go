@@ -33,6 +33,7 @@ import (
 	"syscall"
 	"time"
 
+	"mcp_plat-console/buildmode"
 	"mcp_plat-console/config"
 	"mcp_plat-console/database"
 	"mcp_plat-console/logging"
@@ -47,6 +48,9 @@ import (
 var dist embed.FS
 
 func main() {
+	// 构建模式由 Makefile ldflags 注入：debug 构建打印调试信息与 SQL，release 构建静默
+	gin.SetMode(buildmode.GinMode())
+
 	port := flag.String("port", "", "server listen port (overrides config.yaml)")
 	ver := flag.Bool("version", false, "print version and exit")
 	flag.Parse()

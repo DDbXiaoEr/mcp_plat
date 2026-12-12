@@ -38,6 +38,9 @@ mcp_plat-console/
 ├── database/
 │   └── database.go           # GORM init + AutoMigrate (entry point for the AuditStore abstraction)
 │
+├── buildmode/
+│   └── buildmode.go          # build mode (injected via Makefile ldflags: debug/release, controls gin mode and gorm log level)
+│
 ├── auditstore/               # audit-log storage abstraction (configurable: relational DB / ClickHouse)
 │   ├── store.go              # Store interface + factory New()
 │   ├── gorm_store.go         # relational implementation (Postgres/MySQL) + periodic cleanup
