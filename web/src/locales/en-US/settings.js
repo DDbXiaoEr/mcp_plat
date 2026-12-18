@@ -24,8 +24,7 @@ export default {
     saved: 'Saved',
     saveFailed: 'Save failed',
     remove: 'Remove',
-    gotIt: 'Got it',
-    addAddress: '+ Add address'
+    gotIt: 'Got it'
   },
   log: {
     title: 'Log Settings',
@@ -93,6 +92,7 @@ export default {
     title: 'Publish Domains',
     domainsLabel: 'MCP publish domains',
     domainPlaceholder: 'e.g. mcp.xauat.edu.cn',
+    addDomain: '+ Add domain',
     hint: 'Multiple publish domains are supported and can be selected when publishing an MCP service; enter domains without protocol or path.'
   },
   auth: {

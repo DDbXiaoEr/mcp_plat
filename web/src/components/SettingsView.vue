@@ -833,7 +833,7 @@ onMounted(async () => {
               type="button"
               @click="addAddr(publishDomainForm.domains)"
             >
-              {{ t('settings.general.addAddress') }}
+              {{ t('settings.publishDomain.addDomain') }}
             </button>
             <span class="field__help-text">{{ t('settings.publishDomain.hint') }}</span>
           </div>

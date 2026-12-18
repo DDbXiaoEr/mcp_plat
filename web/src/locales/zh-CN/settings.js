@@ -24,8 +24,7 @@ export default {
     saved: '已保存',
     saveFailed: '保存失败',
     remove: '移除',
-    gotIt: '知道了',
-    addAddress: '+ 添加地址'
+    gotIt: '知道了'
   },
   log: {
     title: '日志设置',
@@ -93,6 +92,7 @@ export default {
     title: '发布域名',
     domainsLabel: 'MCP 发布域名',
     domainPlaceholder: '例如 mcp.xauat.edu.cn',
+    addDomain: '+ 添加域名',
     hint: '支持配置多个发布域名，发布 MCP 服务时可从中选择；请填写不含协议和路径的域名。'
   },
   auth: {
