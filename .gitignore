@@ -37,6 +37,9 @@ apisix-go-runner-*
 /auditgen
 tools/
 
+# testmcp build artifacts
+testmcp/bin/
+
 # build directory (track configs only)
 build/*
 !build/config.yaml

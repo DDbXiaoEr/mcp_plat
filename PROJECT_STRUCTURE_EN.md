@@ -145,7 +145,9 @@ mcp_plat-console/
 │   │   ├── library/service.go # library service logic
 │   │   └── academic/service.go # academic service logic
 │   ├── configs/              # per-service config files
-│   ├── bin/                  # build artifacts
+│   ├── bin/                  # build artifacts (Linux binaries bundled into image)
+│   ├── Dockerfile            # debian:11 single container running all four services
+│   ├── start.sh              # start all services concurrently in container
 │   ├── go.mod / go.sum
 │   ├── Makefile
 │   └── test_accounts.json    # test accounts

@@ -157,6 +157,18 @@ services:
     networks:
       - mcp_plat
 
+  testmcp:
+    image: testmcp:${TAG:-64c736b}
+    container_name: testmcp
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+      - "8082:8082"
+      - "8083:8083"
+      - "8084:8084"
+    networks:
+      - mcp_plat
+
   mcp_plat_embed:
     image: mcp_plat_embed:${TAG:-64c736b}
     container_name: mcp_plat_embed

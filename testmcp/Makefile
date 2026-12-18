@@ -1,4 +1,4 @@
-.PHONY: build clean run-card run-academic run-network run-library run-all
+.PHONY: build docker-build clean run-card run-academic run-network run-library run-all
 
 BIN_DIR := bin
 SERVICES := card academic network library
@@ -21,6 +21,10 @@ build-local:
 		go build -o $(BIN_DIR)/$$svc-service ./cmd/$$svc/; \
 	done
 	@echo "All services built successfully."
+
+docker-build:
+	@$(MAKE) build GOOS=linux GOARCH=$(GOARCH)
+	docker build -t testmcp:latest .
 
 clean:
 	rm -rf $(BIN_DIR)

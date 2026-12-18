@@ -145,7 +145,9 @@ mcp_plat-console/
 │   │   ├── library/service.go # 图书馆服务逻辑
 │   │   └── academic/service.go # 学术服务逻辑
 │   ├── configs/              # 各服务配置文件
-│   ├── bin/                  # 编译产物
+│   ├── bin/                  # 编译产物（Linux 二进制，打入镜像）
+│   ├── Dockerfile            # debian:11 单容器同时运行四个服务
+│   ├── start.sh              # 容器内并行启动全部服务
 │   ├── go.mod / go.sum
 │   ├── Makefile
 │   └── test_accounts.json    # 测试账号
